@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickAid — Emergency Medical System</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #070b14;
+            --bg2: #0d1321;
+            --bg3: #111827;
+            --card: #0f1923;
+            --border: #1a2744;
+            --border-glow: #00d4ff33;
+            --cyan: #00d4ff;
+            --cyan-dim: #00d4ff22;
+            --cyan-mid: #00d4ff66;
+            --text: #e2e8f0;
+            --muted: #4a6080;
+            --muted2: #6b82a0;
+            --green: #00ff88;
+            --green-dim: #00ff8822;
+            --red: #ff3366;
+            --red-dim: #ff336622;
+            --yellow: #ffaa00;
+            --yellow-dim: #ffaa0022;
+            --font: 'Inter', sans-serif;
+            --mono: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            min-height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* SCANLINE OVERLAY */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 212, 255, 0.012) 2px,
+                rgba(0, 212, 255, 0.012) 4px
+            );
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* GRID BACKGROUND */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image:
+                linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===================== SIDEBAR ===================== */
+        .sidebar {
+            width: 220px;
+            min-height: 100vh;
+            background: var(--bg2);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 100;
+        }
+
+        .sidebar-logo {
+            padding: 24px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            font-family: var(--mono);
+        }
+
+        .logo-sub {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .sidebar-status {
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .status-text {
+            font-size: 11px;
+            color: var(--green);
+            font-family: var(--mono);
+            letter-spacing: 1px;
+        }
+
+        .sidebar-nav {
+            padding: 20px 0;
+            flex: 1;
+        }
+
+        .nav-section {
+            padding: 0 12px;
+            margin-bottom: 24px;
+        }
+
+        .nav-section-label {
+            font-size: 9px;
+            color: var(--muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding: 0 8px;
+            margin-bottom: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            margin-bottom: 2px;
+            font-size: 13px;
+            color: var(--muted2);
+            letter-spacing: 0.5px;
+        }
+
+        .nav-item:hover {
+            background: var(--cyan-dim);
+            color: var(--cyan);
+            border-color: var(--border-glow);
+        }
+
+        .nav-item.active {
+            background: var(--cyan-dim);
+            color: var(--cyan);
+            border-color: var(--cyan-mid);
+            box-shadow: 0 0 12px var(--border-glow);
+        }
+
+        .nav-icon {
+            width: 16px;
+            height: 16px;
+            opacity: 0.8;
+        }
+
+        .nav-dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: currentColor;
+            margin-left: auto;
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .sys-info {
+            font-size: 10px;
+            color: var(--muted);
+            font-family: var(--mono);
+            line-height: 1.8;
+        }
+
+        /* ===================== MAIN ===================== */
+        .main {
+            margin-left: 220px;
+            flex: 1;
+            height: 100vh;
+            overflow-y: auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* TOPBAR */
+        .topbar {
+            position: sticky;
+            top: 0;
+            background: rgba(7, 11, 20, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 50;
+        }
+
+        .topbar-title {
+            font-size: 13px;
+            color: var(--muted);
+            font-family: var(--mono);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .topbar-title span {
+            color: var(--cyan);
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .system-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: var(--cyan-dim);
+            border: 1px solid var(--cyan-mid);
+            border-radius: 4px;
+            font-size: 11px;
+            color: var(--cyan);
+            font-family: var(--mono);
+        }
+
+        .time-display {
+            font-size: 12px;
+            color: var(--muted);
+            font-family: var(--mono);
+        }
+
+        /* ===================== PAGES ===================== */
+        .page {
+            display: none;
+            padding: 32px;
+            min-height: calc(100vh - 57px);
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* ===================== CARDS ===================== */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--cyan-mid), transparent);
+        }
+
+        .card-glow {
+            border-color: var(--cyan-mid);
+            box-shadow: 0 0 20px var(--border-glow), inset 0 0 20px rgba(0, 212, 255, 0.02);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-title {
+            font-size: 11px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--cyan);
+            font-family: var(--mono);
+        }
+
+        .card-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-family: var(--mono);
+            letter-spacing: 1px;
+        }
+
+        .badge-green {
+            background: var(--green-dim);
+            color: var(--green);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .badge-red {
+            background: var(--red-dim);
+            color: var(--red);
+            border: 1px solid rgba(255, 51, 102, 0.3);
+        }
+
+        .badge-yellow {
+            background: var(--yellow-dim);
+            color: var(--yellow);
+            border: 1px solid rgba(255, 170, 0, 0.3);
+        }
+
+        .badge-cyan {
+            background: var(--cyan-dim);
+            color: var(--cyan);
+            border: 1px solid var(--cyan-mid);
+        }
+
+        /* ===================== EMERGENCY PAGE ===================== */
+        .emergency-header {
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+        }
+
+        .page-subtitle {
+            font-size: 13px;
+            color: var(--muted2);
+            letter-spacing: 0.5px;
+        }
+
+        .emergency-search {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 28px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .emergency-search::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--red), var(--cyan));
+        }
+
+        .search-label {
+            font-size: 10px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 12px;
+            font-family: var(--mono);
+        }
+
+        .search-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        input, textarea {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: var(--font);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+            padding: 11px 14px;
+        }
+
+        input:focus, textarea:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 2px var(--cyan-dim);
+        }
+
+        input::placeholder {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        input.full { width: 100%; }
+
+        /* BUTTONS */
+        .btn {
+            padding: 11px 22px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-family: var(--mono);
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-cyan {
+            background: var(--cyan-dim);
+            color: var(--cyan);
+            border: 1px solid var(--cyan-mid);
+        }
+
+        .btn-cyan:hover {
+            background: var(--cyan);
+            color: var(--bg);
+            box-shadow: 0 0 20px var(--cyan-mid);
+        }
+
+        .btn-green {
+            background: var(--green-dim);
+            color: var(--green);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .btn-green:hover {
+            background: var(--green);
+            color: var(--bg);
+            box-shadow: 0 0 20px var(--green-dim);
+        }
+
+        .btn-red {
+            background: var(--red-dim);
+            color: var(--red);
+            border: 1px solid rgba(255, 51, 102, 0.3);
+        }
+
+        .btn-red:hover {
+            background: var(--red);
+            color: white;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--muted2);
+            border: 1px solid var(--border);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        /* INFO GRID */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .info-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .info-block {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 16px;
+        }
+
+        .info-block label {
+            font-size: 9px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--muted);
+            display: block;
+            margin-bottom: 8px;
+            font-family: var(--mono);
+        }
+
+        .info-block .value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text);
+            font-family: var(--mono);
+        }
+
+        .info-block .value.cyan { color: var(--cyan); font-size: 28px; }
+        .info-block .value.red { color: var(--red); }
+        .info-block .value.green { color: var(--green); }
+
+        /* TAGS */
+        .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .tag {
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-family: var(--mono);
+            letter-spacing: 0.5px;
+        }
+
+        .tag-red {
+            background: var(--red-dim);
+            color: var(--red);
+            border: 1px solid rgba(255, 51, 102, 0.2);
+        }
+
+        .tag-cyan {
+            background: var(--cyan-dim);
+            color: var(--cyan);
+            border: 1px solid var(--border-glow);
+        }
+
+        .tag-green {
+            background: var(--green-dim);
+            color: var(--green);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+        }
+
+        .tag-yellow {
+            background: var(--yellow-dim);
+            color: var(--yellow);
+            border: 1px solid rgba(255, 170, 0, 0.2);
+        }
+
+        /* ALERT */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: none;
+            font-family: var(--mono);
+            letter-spacing: 0.5px;
+        }
+
+        .alert.success {
+            background: var(--green-dim);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            color: var(--green);
+        }
+
+        .alert.error {
+            background: var(--red-dim);
+            border: 1px solid rgba(255, 51, 102, 0.3);
+            color: var(--red);
+        }
+
+        /* TABS */
+        .tab-bar {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--muted2);
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-family: var(--mono);
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: -1px;
+        }
+
+        .tab-btn:hover { color: var(--text); }
+
+        .tab-btn.active {
+            color: var(--cyan);
+            border-bottom-color: var(--cyan);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* FORM */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-bottom: 16px;
+        }
+
+        .form-group.full { grid-column: 1 / -1; }
+
+        .form-label {
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-family: var(--mono);
+        }
+
+        /* TIMELINE */
+        .timeline { padding-left: 20px; }
+
+        .timeline-item {
+            position: relative;
+            padding: 16px;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -14px;
+            top: 18px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan);
+        }
+
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            left: -11px;
+            top: 26px;
+            width: 2px;
+            height: calc(100% + 12px);
+            background: var(--border);
+        }
+
+        .timeline-item:last-child::after { display: none; }
+
+        .timeline-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .timeline-doctor {
+            font-size: 12px;
+            color: var(--cyan);
+            font-family: var(--mono);
+            letter-spacing: 1px;
+        }
+
+        .timeline-date {
+            font-size: 11px;
+            color: var(--muted);
+            font-family: var(--mono);
+        }
+
+        .timeline-note {
+            font-size: 13px;
+            color: var(--text);
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .timeline-rx {
+            font-size: 12px;
+            color: var(--green);
+            font-family: var(--mono);
+            padding: 6px 10px;
+            background: var(--green-dim);
+            border-radius: 4px;
+            border: 1px solid rgba(0, 255, 136, 0.15);
+            display: inline-block;
+        }
+
+        /* MEDICATION */
+        .med-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .med-item:hover { border-color: var(--cyan-mid); }
+
+        .med-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 3px;
+            font-family: var(--mono);
+            color: var(--text);
+        }
+
+        .med-detail {
+            font-size: 12px;
+            color: var(--muted2);
+        }
+
+        .med-badge {
+            font-size: 10px;
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-family: var(--mono);
+            letter-spacing: 1px;
+        }
+
+        /* VITALS */
+        .vitals-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .vital-block {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 18px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .vital-block:hover {
+            border-color: var(--cyan-mid);
+            box-shadow: 0 0 12px var(--border-glow);
+        }
+
+        .vital-label {
+            font-size: 9px;
+            letter-spacing: 2px;
+            color: var(--muted);
+            text-transform: uppercase;
+            font-family: var(--mono);
+            margin-bottom: 10px;
+        }
+
+        .vital-value {
+            font-size: 26px;
+            font-weight: 700;
+            font-family: var(--mono);
+            color: var(--cyan);
+        }
+
+        /* INSIGHT */
+        .insight-item {
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 8px;
+            border-left: 3px solid;
+            background: var(--bg3);
+            font-family: var(--mono);
+            letter-spacing: 0.3px;
+        }
+
+        .insight-red {
+            border-left-color: var(--red);
+            color: var(--red);
+        }
+
+        .insight-yellow {
+            border-left-color: var(--yellow);
+            color: var(--yellow);
+        }
+
+        .insight-green {
+            border-left-color: var(--green);
+            color: var(--green);
+        }
+
+        .diet-item {
+            padding: 10px 14px;
+            background: rgba(0, 212, 255, 0.04);
+            border: 1px solid var(--border-glow);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--text);
+            margin-bottom: 6px;
+            font-family: var(--mono);
+            letter-spacing: 0.3px;
+        }
+
+        .diet-item::before {
+            content: '> ';
+            color: var(--cyan);
+        }
+
+        .overall-status {
+            padding: 16px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 16px;
+            font-family: var(--mono);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* EMPTY STATE */
+        .empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted);
+            font-size: 12px;
+            font-family: var(--mono);
+            letter-spacing: 1px;
+        }
+
+        .empty::before {
+            content: '[ NO DATA ]';
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        /* TOKEN */
+        .token-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 11px;
+            color: var(--muted);
+            word-break: break-all;
+            font-family: var(--mono);
+            margin-top: 12px;
+            display: none;
+        }
+
+        /* DIVIDER */
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 20px 0;
+        }
+
+        /* SECTION LABEL */
+        .section-label {
+            font-size: 10px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-family: var(--mono);
+            margin-bottom: 16px;
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--cyan-mid); }
+
+        /* GLOW LINE ANIMATION */
+        @keyframes glow-slide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .glow-line {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            overflow: hidden;
+        }
+
+        .glow-line::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            animation: glow-slide 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===================== SIDEBAR ===================== -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-text">QuickAid</div>
+        <div class="logo-sub">Emergency Medical System</div>
+    </div>
+    <div class="sidebar-status">
+        <div class="status-dot"></div>
+        <div class="status-text">System Online</div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-section">
+            <div class="nav-section-label">Access</div>
+            <div class="nav-item active" onclick="showPage('emergency', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                Emergency
+                <div class="nav-dot"></div>
+            </div>
+        </div>
+        <div class="nav-section">
+            <div class="nav-section-label">Patient</div>
+            <div class="nav-item" onclick="showPage('patient-register', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Register
+            </div>
+            <div class="nav-item" onclick="showPage('patient-login', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+                Login
+            </div>
+            <div class="nav-item" onclick="showPage('patient-dashboard', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Dashboard
+            </div>
+        </div>
+        <div class="nav-section">
+            <div class="nav-section-label">Doctor</div>
+            <div class="nav-item" onclick="showPage('doctor-register', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Register
+            </div>
+            <div class="nav-item" onclick="showPage('doctor-login', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+                Login
+            </div>
+            <div class="nav-item" onclick="showPage('doctor-dashboard', this)">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                Dashboard
+            </div>
+        </div>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="sys-info">
+            <div>SYS v2.4.1</div>
+            <div>NODE: ACTIVE</div>
+            <div id="sys-time"></div>
+        </div>
+    </div>
+</aside>
+
+<!-- ===================== MAIN ===================== -->
+<main class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="topbar-title">QuickAid / <span id="topbar-section">Emergency Access</span></div>
+        <div class="topbar-right">
+            <div class="system-badge">
+                <div class="status-dot" style="width:5px;height:5px"></div>
+                3 Services Active
+            </div>
+            <div class="time-display" id="top-time"></div>
+        </div>
+    </div>
+
+    <!-- ==================== EMERGENCY ==================== -->
+    <div id="page-emergency" class="page active">
+        <div class="emergency-header">
+            <div class="page-title">Emergency Access</div>
+            <div class="page-subtitle">Instant critical data retrieval — no authentication required</div>
+        </div>
+
+        <div class="emergency-search card-glow" style="background:var(--card);border:1px solid var(--cyan-mid);border-radius:8px;padding:28px;margin-bottom:24px;position:relative;overflow:hidden;">
+            <div class="glow-line"></div>
+            <div class="search-label">Patient ID Lookup</div>
+            <div class="search-row">
+                <input type="text" id="emergency-id" placeholder="Enter Patient ID — e.g. P001" class="full" />
+                <button class="btn btn-cyan" onclick="fetchEmergency()">Retrieve</button>
+            </div>
+        </div>
+
+        <div id="emergency-result" style="display:none">
+            <div id="emergency-alert" class="alert"></div>
+
+            <div class="info-grid">
+                <div class="info-block">
+                    <label>Blood Group</label>
+                    <div class="value cyan" id="em-blood">--</div>
+                </div>
+                <div class="info-block">
+                    <label>Patient Name</label>
+                    <div class="value" id="em-name">--</div>
+                </div>
+                <div class="info-block">
+                    <label>Allergies</label>
+                    <div class="tag-list" id="em-allergies"></div>
+                </div>
+                <div class="info-block">
+                    <label>Conditions</label>
+                    <div class="tag-list" id="em-conditions"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Active Medications</div>
+                    <div class="card-badge badge-cyan">Current</div>
+                </div>
+                <div id="em-medications"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PATIENT REGISTER ==================== -->
+    <div id="page-patient-register" class="page">
+        <div class="page-title" style="margin-bottom:6px">Patient Registration</div>
+        <div class="page-subtitle" style="margin-bottom:28px">Create your QuickAid medical profile</div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">New Patient Profile</div>
+                <div class="card-badge badge-cyan">Secure</div>
+            </div>
+            <div id="patient-reg-alert" class="alert"></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <div class="form-label">Full Name</div>
+                    <input type="text" id="p-reg-name" placeholder="Rahul Sharma" />
+                </div>
+                <div class="form-group">
+                    <div class="form-label">Password</div>
+                    <input type="password" id="p-reg-password" placeholder="Secure password" />
+                </div>
+                <div class="form-group">
+                    <div class="form-label">Blood Group</div>
+                    <input type="text" id="p-reg-blood" placeholder="O+, A-, B+..." />
+                </div>
+                <div class="form-group">
+                    <div class="form-label">Allergies (comma separated)</div>
+                    <input type="text" id="p-reg-allergies" placeholder="Penicillin, Dust..." />
+                </div>
+                <div class="form-group full">
+                    <div class="form-label">Medical Conditions (comma separated)</div>
+                    <input type="text" id="p-reg-conditions" placeholder="Diabetic, Hypertension..." />
+                </div>
+            </div>
+            <button class="btn btn-green" onclick="registerPatient()">Create Profile</button>
+        </div>
+    </div>
+
+    <!-- ==================== PATIENT LOGIN ==================== -->
+    <div id="page-patient-login" class="page">
+        <div class="page-title" style="margin-bottom:6px">Patient Login</div>
+        <div class="page-subtitle" style="margin-bottom:28px">Access your medical records securely</div>
+
+        <div class="card" style="max-width:480px">
+            <div class="card-header">
+                <div class="card-title">Authentication</div>
+                <div class="card-badge badge-cyan">JWT Secured</div>
+            </div>
+            <div id="patient-login-alert" class="alert"></div>
+            <div class="form-group">
+                <div class="form-label">Full Name</div>
+                <input type="text" id="p-login-name" placeholder="Registered name" class="full" />
+            </div>
+            <div class="form-group">
+                <div class="form-label">Password</div>
+                <input type="password" id="p-login-password" placeholder="Your password" class="full" />
+            </div>
+            <button class="btn btn-cyan" onclick="loginPatient()">Authenticate</button>
+            <div id="p-token-display" class="token-box"></div>
+        </div>
+    </div>
+
+    <!-- ==================== PATIENT DASHBOARD ==================== -->
+    <div id="page-patient-dashboard" class="page">
+        <div class="page-title" style="margin-bottom:6px">Patient Dashboard</div>
+        <div class="page-subtitle" style="margin-bottom:28px">Your complete medical record</div>
+        <div id="patient-dashboard-alert" class="alert"></div>
+        <div id="patient-dashboard-content">
+            <div class="empty">Login to access your dashboard</div>
+        </div>
+    </div>
+
+    <!-- ==================== DOCTOR REGISTER ==================== -->
+    <div id="page-doctor-register" class="page">
+        <div class="page-title" style="margin-bottom:6px">Doctor Registration</div>
+        <div class="page-subtitle" style="margin-bottom:28px">Register your clinical profile</div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Clinical Profile</div>
+                <div class="card-badge badge-cyan">Verified Access</div>
+            </div>
+            <div id="doctor-reg-alert" class="alert"></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <div class="form-label">Full Name</div>
+                    <input type="text" id="d-reg-name" placeholder="Dr. Mehta" />
+                </div>
+                <div class="form-group">
+                    <div class="form-label">Password</div>
+                    <input type="password" id="d-reg-password" placeholder="Secure password" />
+                </div>
+                <div class="form-group">
+                    <div class="form-label">Speciality</div>
+                    <input type="text" id="d-reg-speciality" placeholder="Cardiology, General..." />
+                </div>
+                <div class="form-group">
+                    <div class="form-label">Hospital</div>
+                    <input type="text" id="d-reg-hospital" placeholder="Manipal Hospital Bangalore" />
+                </div>
+            </div>
+            <button class="btn btn-green" onclick="registerDoctor()">Register</button>
+        </div>
+    </div>
+
+    <!-- ==================== DOCTOR LOGIN ==================== -->
+    <div id="page-doctor-login" class="page">
+        <div class="page-title" style="margin-bottom:6px">Doctor Login</div>
+        <div class="page-subtitle" style="margin-bottom:28px">Secure clinical access portal</div>
+
+        <div class="card" style="max-width:480px">
+            <div class="card-header">
+                <div class="card-title">Authentication</div>
+                <div class="card-badge badge-cyan">JWT Secured</div>
+            </div>
+            <div id="doctor-login-alert" class="alert"></div>
+            <div class="form-group">
+                <div class="form-label">Full Name</div>
+                <input type="text" id="d-login-name" placeholder="Registered name" class="full" />
+            </div>
+            <div class="form-group">
+                <div class="form-label">Password</div>
+                <input type="password" id="d-login-password" placeholder="Your password" class="full" />
+            </div>
+            <button class="btn btn-cyan" onclick="loginDoctor()">Authenticate</button>
+            <div id="d-token-display" class="token-box"></div>
+        </div>
+    </div>
+
+    <!-- ==================== DOCTOR DASHBOARD ==================== -->
+    <div id="page-doctor-dashboard" class="page">
+        <div class="page-title" style="margin-bottom:6px">Doctor Dashboard</div>
+        <div class="page-subtitle" style="margin-bottom:28px">Patient management and clinical tools</div>
+        <div id="doctor-dashboard-alert" class="alert"></div>
+        <div id="doctor-dashboard-content">
+            <div class="empty">Login to access clinical dashboard</div>
+        </div>
+    </div>
+
+</main>
+
+<script>
+    // =====================
+    // STATE
+    // =====================
+    let patientToken = null;
+    let patientId = null;
+    let doctorToken = null;
+
+    const PATIENT_API = 'http://localhost:3001';
+    const DOCTOR_API = 'http://localhost:3002';
+    const ANALYTICS_API = 'http://localhost:3003';
+
+    // =====================
+    // TIME
+    // =====================
+    function updateTime() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-IN', { hour12: false });
+        document.getElementById('sys-time').textContent = timeStr;
+        document.getElementById('top-time').textContent = timeStr;
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    // =====================
+    // NAVIGATION
+    // =====================
+    const pageTitles = {
+        'emergency': 'Emergency Access',
+        'patient-register': 'Patient / Register',
+        'patient-login': 'Patient / Login',
+        'patient-dashboard': 'Patient / Dashboard',
+        'doctor-register': 'Doctor / Register',
+        'doctor-login': 'Doctor / Login',
+        'doctor-dashboard': 'Doctor / Dashboard'
+    };
+
+    function showPage(page, el) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(`page-${page}`).classList.add('active');
+        if (el) el.classList.add('active');
+        document.getElementById('topbar-section').textContent = pageTitles[page] || page;
+    }
+
+    // =====================
+    // ALERT
+    // =====================
+    function showAlert(id, message, type) {
+        const el = document.getElementById(id);
+        el.textContent = message;
+        el.className = `alert ${type}`;
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 4000);
+    }
+
+    // =====================
+    // EMERGENCY
+    // =====================
+    async function fetchEmergency() {
+        const id = document.getElementById('emergency-id').value.trim();
+        if (!id) return;
+
+        try {
+            const res = await fetch(`${PATIENT_API}/patient/${id}/emergency`);
+            const data = await res.json();
+
+            document.getElementById('emergency-result').style.display = 'block';
+
+            if (!res.ok) {
+                showAlert('emergency-alert', data.message, 'error');
+                return;
+            }
+
+            document.getElementById('em-blood').textContent = data.bloodGroup;
+            document.getElementById('em-name').textContent = data.name;
+
+            document.getElementById('em-allergies').innerHTML =
+                data.allergies.length
+                    ? data.allergies.map(a => `<span class="tag tag-red">${a}</span>`).join('')
+                    : '<span class="tag tag-green">None</span>';
+
+            document.getElementById('em-conditions').innerHTML =
+                data.conditions.length
+                    ? data.conditions.map(c => `<span class="tag tag-yellow">${c}</span>`).join('')
+                    : '<span class="tag tag-green">None</span>';
+
+            document.getElementById('em-medications').innerHTML =
+                data.activeMedications.length
+                    ? data.activeMedications.map(m => `
+                        <div class="med-item">
+                            <div>
+                                <div class="med-name">${m.name}</div>
+                                <div class="med-detail">${m.dosage} — ${m.frequency}</div>
+                            </div>
+                            <span class="med-badge badge-green">Active</span>
+                        </div>`).join('')
+                    : '<div class="empty">No active medications on record</div>';
+
+        } catch (err) {
+            document.getElementById('emergency-result').style.display = 'block';
+            showAlert('emergency-alert', 'Connection failed — verify services are running', 'error');
+        }
+    }
+
+    // =====================
+    // PATIENT REGISTER
+    // =====================
+    async function registerPatient() {
+        const name = document.getElementById('p-reg-name').value.trim();
+        const password = document.getElementById('p-reg-password').value.trim();
+        const bloodGroup = document.getElementById('p-reg-blood').value.trim();
+        const allergies = document.getElementById('p-reg-allergies').value.split(',').map(a => a.trim()).filter(Boolean);
+        const conditions = document.getElementById('p-reg-conditions').value.split(',').map(c => c.trim()).filter(Boolean);
+
+        try {
+            const res = await fetch(`${PATIENT_API}/patient/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, password, bloodGroup, allergies, conditions })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showAlert('patient-reg-alert', `Profile created. Patient ID: ${data.patientId}`, 'success');
+            } else {
+                showAlert('patient-reg-alert', data.message, 'error');
+            }
+        } catch (err) {
+            showAlert('patient-reg-alert', 'Connection failed', 'error');
+        }
+    }
+
+    // =====================
+    // PATIENT LOGIN
+    // =====================
+    async function loginPatient() {
+        const name = document.getElementById('p-login-name').value.trim();
+        const password = document.getElementById('p-login-password').value.trim();
+
+        try {
+            const res = await fetch(`${PATIENT_API}/patient/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, password })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                patientToken = data.token;
+                patientId = data.patientId;
+                showAlert('patient-login-alert', `Authenticated. Patient ID: ${data.patientId}`, 'success');
+                document.getElementById('p-token-display').style.display = 'block';
+                document.getElementById('p-token-display').textContent = `TOKEN: ${data.token}`;
+                loadPatientDashboard();
+            } else {
+                showAlert('patient-login-alert', data.message, 'error');
+            }
+        } catch (err) {
+            showAlert('patient-login-alert', 'Connection failed', 'error');
+        }
+    }
+
+    // =====================
+    // PATIENT DASHBOARD
+    // =====================
+    async function loadPatientDashboard() {
+        if (!patientToken || !patientId) return;
+
+        try {
+            const res = await fetch(`${PATIENT_API}/patient/${patientId}/full`, {
+                headers: { 'Authorization': `Bearer ${patientToken}` }
+            });
+            const data = await res.json();
+
+            const insightRes = await fetch(`${ANALYTICS_API}/analytics/insights/${patientId}`);
+            const insights = await insightRes.json();
+
+            document.getElementById('patient-dashboard-content').innerHTML = `
+                <div class="info-grid">
+                    <div class="info-block">
+                        <label>Blood Group</label>
+                        <div class="value cyan">${data.bloodGroup}</div>
+                    </div>
+                    <div class="info-block">
+                        <label>Patient ID</label>
+                        <div class="value" style="font-size:18px;font-family:var(--mono)">${data.id}</div>
+                    </div>
+                    <div class="info-block">
+                        <label>Allergies</label>
+                        <div class="tag-list">${data.allergies.map(a => `<span class="tag tag-red">${a}</span>`).join('') || '<span class="tag tag-green">None</span>'}</div>
+                    </div>
+                    <div class="info-block">
+                        <label>Conditions</label>
+                        <div class="tag-list">${data.conditions.map(c => `<span class="tag tag-yellow">${c}</span>`).join('') || '<span class="tag tag-green">None</span>'}</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Current Medications</div>
+                        <div class="card-badge badge-cyan">${data.currentMedications.length} On Record</div>
+                    </div>
+                    ${data.currentMedications.length
+                        ? data.currentMedications.map(m => `
+                            <div class="med-item">
+                                <div>
+                                    <div class="med-name">${m.name}</div>
+                                    <div class="med-detail">${m.dosage} — ${m.frequency} — Started: ${new Date(m.startedOn).toLocaleDateString()}</div>
+                                </div>
+                                <span class="med-badge ${m.active ? 'badge-green' : 'badge-red'}">${m.active ? 'Active' : 'Stopped'}</span>
+                            </div>`).join('')
+                        : '<div class="empty">No medications on record</div>'}
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Health Analytics</div>
+                        <div class="card-badge ${insights.overallStatus && insights.overallStatus.includes('Immediate') ? 'badge-red' : insights.overallStatus && insights.overallStatus.includes('Monitor') ? 'badge-yellow' : 'badge-green'}">${insights.overallStatus || 'No Data'}</div>
+                    </div>
+                    ${insights.healthInsights && insights.healthInsights.length
+                        ? insights.healthInsights.map(i => `
+                            <div class="insight-item ${i.includes('High') || i.includes('Very') ? 'insight-red' : i.includes('slightly') || i.includes('increasing') ? 'insight-yellow' : 'insight-green'}">${i.replace(/[🔴🟡🟢]/g, '').trim()}</div>`).join('')
+                        : '<div class="empty">No vitals recorded — visit your doctor</div>'}
+                    ${insights.dietPlan && insights.dietPlan.length ? `
+                        <div class="divider"></div>
+                        <div class="section-label">Diet Protocol</div>
+                        ${insights.dietPlan.map(d => `<div class="diet-item">${d}</div>`).join('')}` : ''}
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Medical History</div>
+                        <div class="card-badge badge-cyan">${data.medicalHistory.length} Entries</div>
+                    </div>
+                    ${data.medicalHistory.length
+                        ? `<div class="timeline">${data.medicalHistory.map(h => `
+                            <div class="timeline-item">
+                                <div class="timeline-meta">
+                                    <div class="timeline-doctor">${h.doctorName}</div>
+                                    <div class="timeline-date">${new Date(h.date).toLocaleString()}</div>
+                                </div>
+                                <div class="timeline-note">${h.note}</div>
+                                <div class="timeline-rx">${h.prescription}</div>
+                            </div>`).join('')}</div>`
+                        : '<div class="empty">No medical history on record</div>'}
+                </div>
+            `;
+        } catch (err) {
+            showAlert('patient-dashboard-alert', 'Failed to load dashboard', 'error');
+        }
+    }
+
+    // =====================
+    // DOCTOR REGISTER
+    // =====================
+    async function registerDoctor() {
+        const name = document.getElementById('d-reg-name').value.trim();
+        const password = document.getElementById('d-reg-password').value.trim();
+        const speciality = document.getElementById('d-reg-speciality').value.trim();
+        const hospital = document.getElementById('d-reg-hospital').value.trim();
+
+        try {
+            const res = await fetch(`${DOCTOR_API}/doctor/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, password, speciality, hospital })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showAlert('doctor-reg-alert', `Doctor registered. ID: ${data.doctorId}`, 'success');
+            } else {
+                showAlert('doctor-reg-alert', data.message, 'error');
+            }
+        } catch (err) {
+            showAlert('doctor-reg-alert', 'Connection failed', 'error');
+        }
+    }
+
+    // =====================
+    // DOCTOR LOGIN
+    // =====================
+    async function loginDoctor() {
+        const name = document.getElementById('d-login-name').value.trim();
+        const password = document.getElementById('d-login-password').value.trim();
+
+        try {
+            const res = await fetch(`${DOCTOR_API}/doctor/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, password })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                doctorToken = data.token;
+                showAlert('doctor-login-alert', `Authenticated. Doctor ID: ${data.doctorId}`, 'success');
+                document.getElementById('d-token-display').style.display = 'block';
+                document.getElementById('d-token-display').textContent = `TOKEN: ${data.token}`;
+                loadDoctorDashboard();
+            } else {
+                showAlert('doctor-login-alert', data.message, 'error');
+            }
+        } catch (err) {
+            showAlert('doctor-login-alert', 'Connection failed', 'error');
+        }
+    }
+
+    // =====================
+    // DOCTOR DASHBOARD
+    // =====================
+    function loadDoctorDashboard() {
+        document.getElementById('doctor-dashboard-content').innerHTML = `
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Patient Lookup</div>
+                    <div class="card-badge badge-cyan">Secure Access</div>
+                </div>
+                <div class="search-row">
+                    <input type="text" id="d-patient-id" placeholder="Enter Patient ID — e.g. P001" class="full" />
+                    <button class="btn btn-cyan" onclick="loadPatientForDoctor()">Search</button>
+                </div>
+            </div>
+            <div id="doctor-patient-section"></div>
+        `;
+    }
+
+    async function loadPatientForDoctor() {
+        const pid = document.getElementById('d-patient-id').value.trim();
+        if (!pid || !doctorToken) return;
+
+        try {
+            const emergRes = await fetch(`${PATIENT_API}/patient/${pid}/emergency`);
+            const emergData = await emergRes.json();
+
+            if (!emergRes.ok) {
+                document.getElementById('doctor-patient-section').innerHTML =
+                    `<div class="alert error" style="display:block">${emergData.message}</div>`;
+                return;
+            }
+
+            const insightRes = await fetch(`${ANALYTICS_API}/analytics/insights/${pid}`);
+            const insights = await insightRes.json();
+
+            document.getElementById('doctor-patient-section').innerHTML = `
+                <div class="info-grid">
+                    <div class="info-block">
+                        <label>Blood Group</label>
+                        <div class="value cyan">${emergData.bloodGroup}</div>
+                    </div>
+                    <div class="info-block">
+                        <label>Patient</label>
+                        <div class="value" style="font-size:16px">${emergData.name}</div>
+                    </div>
+                    <div class="info-block">
+                        <label>Allergies</label>
+                        <div class="tag-list">${emergData.allergies.map(a => `<span class="tag tag-red">${a}</span>`).join('') || '<span class="tag tag-green">None</span>'}</div>
+                    </div>
+                    <div class="info-block">
+                        <label>Conditions</label>
+                        <div class="tag-list">${emergData.conditions.map(c => `<span class="tag tag-yellow">${c}</span>`).join('') || '<span class="tag tag-green">None</span>'}</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Log Vitals</div>
+                        <div class="card-badge badge-cyan">Analytics Input</div>
+                    </div>
+                    <div class="vitals-grid">
+                        <div>
+                            <div class="form-label" style="margin-bottom:8px">Blood Pressure</div>
+                            <input type="text" id="d-bp" placeholder="120/80" class="full" />
+                        </div>
+                        <div>
+                            <div class="form-label" style="margin-bottom:8px">Sugar Level (mg/dL)</div>
+                            <input type="text" id="d-sugar" placeholder="110" class="full" />
+                        </div>
+                        <div>
+                            <div class="form-label" style="margin-bottom:8px">Weight (kg)</div>
+                            <input type="text" id="d-weight" placeholder="70" class="full" />
+                        </div>
+                    </div>
+                    <button class="btn btn-cyan" style="margin-top:8px" onclick="logVitals('${pid}')">Submit Vitals</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Health Analytics</div>
+                        <div class="card-badge ${insights.overallStatus && insights.overallStatus.includes('Immediate') ? 'badge-red' : insights.overallStatus && insights.overallStatus.includes('Monitor') ? 'badge-yellow' : 'badge-green'}">${insights.overallStatus || 'No Data'}</div>
+                    </div>
+                    ${insights.healthInsights && insights.healthInsights.length
+                        ? insights.healthInsights.map(i => `
+                            <div class="insight-item ${i.includes('High') || i.includes('Very') ? 'insight-red' : i.includes('slightly') || i.includes('increasing') ? 'insight-yellow' : 'insight-green'}">${i.replace(/[🔴🟡🟢]/g, '').trim()}</div>`).join('')
+                        : '<div class="empty">No vitals recorded yet</div>'}
+                    ${insights.dietPlan && insights.dietPlan.length ? `
+                        <div class="divider"></div>
+                        <div class="section-label">Diet Protocol</div>
+                        ${insights.dietPlan.map(d => `<div class="diet-item">${d}</div>`).join('')}` : ''}
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Add History Entry</div>
+                        <div class="card-badge badge-cyan">Clinical Note</div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">Clinical Note</div>
+                        <input type="text" id="d-note" placeholder="Patient condition, observations..." class="full" />
+                    </div>
+                    <div class="form-group">
+                        <div class="form-label">Prescription</div>
+                        <input type="text" id="d-prescription" placeholder="Medications prescribed..." class="full" />
+                    </div>
+                    <button class="btn btn-green" onclick="addHistory('${pid}')">Add Entry</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Medication Management</div>
+                        <div class="card-badge badge-cyan">Prescribe</div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <div class="form-label">Medication Name</div>
+                            <input type="text" id="d-med-name" placeholder="Metformin" />
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">Dosage</div>
+                            <input type="text" id="d-med-dosage" placeholder="500mg" />
+                        </div>
+                        <div class="form-group full">
+                            <div class="form-label">Frequency</div>
+                            <input type="text" id="d-med-freq" placeholder="Twice daily" />
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap">
+                        <button class="btn btn-green" onclick="addMedication('${pid}')">Prescribe</button>
+                        <div style="display:flex;gap:8px;align-items:center;flex:1">
+                            <input type="text" id="d-stop-med" placeholder="Medication name to stop" style="flex:1" />
+                            <button class="btn btn-red" onclick="stopMedication('${pid}')">Discontinue</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    // =====================
+    // DOCTOR ACTIONS
+    // =====================
+    async function logVitals(pid) {
+        const bloodPressure = document.getElementById('d-bp').value.trim();
+        const sugarLevel = document.getElementById('d-sugar').value.trim();
+        const weight = document.getElementById('d-weight').value.trim();
+
+        try {
+            const res = await fetch(`${DOCTOR_API}/doctor/patient/${pid}/vitals`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${doctorToken}` },
+                body: JSON.stringify({ bloodPressure, sugarLevel, weight })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert('Vitals submitted successfully');
+                loadPatientForDoctor();
+            } else {
+                alert(data.message);
+            }
+        } catch (err) {
+            alert('Failed to submit vitals');
+        }
+    }
+
+    async function addHistory(pid) {
+        const note = document.getElementById('d-note').value.trim();
+        const prescription = document.getElementById('d-prescription').value.trim();
+
+        try {
+            const res = await fetch(`${DOCTOR_API}/doctor/patient/${pid}/history`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${doctorToken}` },
+                body: JSON.stringify({ note, prescription })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert('History entry added');
+            } else {
+                alert(data.message);
+            }
+        } catch (err) {
+            alert('Failed to add history');
+        }
+    }
+
+    async function addMedication(pid) {
+        const name = document.getElementById('d-med-name').value.trim();
+        const dosage = document.getElementById('d-med-dosage').value.trim();
+        const frequency = document.getElementById('d-med-freq').value.trim();
+
+        try {
+            const res = await fetch(`${DOCTOR_API}/doctor/patient/${pid}/medication`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${doctorToken}` },
+                body: JSON.stringify({ name, dosage, frequency })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert('Medication prescribed');
+            } else {
+                alert(data.message);
+            }
+        } catch (err) {
+            alert('Failed to prescribe medication');
+        }
+    }
+
+    async function stopMedication(pid) {
+        const medicationName = document.getElementById('d-stop-med').value.trim();
+
+        try {
+            const res = await fetch(`${DOCTOR_API}/doctor/patient/${pid}/medication/stop`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${doctorToken}` },
+                body: JSON.stringify({ medicationName })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert('Medication discontinued');
+            } else {
+                alert(data.message);
+            }
+        } catch (err) {
+            alert('Failed to stop medication');
+        }
+    }
+</script>
+</body>
+</html>

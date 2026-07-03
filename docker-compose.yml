@@ -1,0 +1,32 @@
+version: '3'
+services:
+  patient-service:
+    build: ./patient-service
+    ports:
+      - "3001:3001"
+    networks:
+      - quickaid-network
+
+  doctor-service:
+    build: ./doctor-service
+    ports:
+      - "3002:3002"
+    environment:
+      - PATIENT_SERVICE_URL=http://patient-service:3001
+      - ANALYTICS_SERVICE_URL=http://analytics-service:3003
+    depends_on:
+      - patient-service
+      - analytics-service
+    networks:
+      - quickaid-network
+
+  analytics-service:
+    build: ./analytics-service
+    ports:
+      - "3003:3003"
+    networks:
+      - quickaid-network
+
+networks:
+  quickaid-network:
+    driver: bridge
